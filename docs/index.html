@@ -173,38 +173,45 @@ document.body.appendChild(adminPanel);
 const $=id=>document.getElementById(id);const status=t=>{$('adminStatus').textContent=t};
 $('adminEntry').addEventListener('click',()=>{adminPanel.classList.add('open');checkSession()});$('adminClose').onclick=()=>adminPanel.classList.remove('open');
 let rows=[];let realtime=null;
-function categoryName(row){return row.subcategory||row.category||'Меню'}
+function categoryName(row){if(/требух/i.test(String(row.name_ru||row.name_kk||'')))return 'Салаты';return row.subcategory||row.category||'Меню'}
 function escapeHtml(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(v){return v==null?'Цена уточняется':new Intl.NumberFormat('ru-RU').format(v)+' ₸'}
 function uniqueRows(items){const seen=new Set();return items.filter(r=>{const norm=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();const key=norm(r.name_ru)+'|||'+norm(r.name_kk)+'|||'+(r.price==null?'NULL':String(Number(r.price)));if(seen.has(key))return false;seen.add(key);return true})}
 function sectionForRow(r){
  const clean=v=>String(v||'').normalize('NFKC').trim().toLocaleLowerCase('ru');
  const sub=clean(r.subcategory||''),cat=clean(r.category||''),name=clean(r.name_ru||''),desc=clean(r.description_ru||'');
- const subText=sub+' '+cat;
- const all=subText+' '+name+' '+desc;
+ const subAndCat=sub+' '+cat;
+ const all=subAndCat+' '+name+' '+desc;
+ // Акции — отдельный раздел.
+ if(/акци|promotion|special offer/.test(subAndCat))return 'promotions';
  // Кальян всегда отдельно.
  if(/кальян|hookah/.test(all))return 'hookah';
- // Рыба и супы: категории, названия рыб и супы; рыбные наборы тоже сюда.
- if(/рыб|суп|сорпа|көже|балық/.test(subText))return 'fish';
+ // Рыба и супы.
+ if(/рыб|суп|сорпа|көже|балық/.test(sub))return 'fish';
  if(/карась|сазан|судак|форел|семг|лосос|дорад|скумбр|окун|щук|шорпа|том.?ям|рамен|уха/.test(name))return 'fish';
  if(/карась|сазан|судак|форел|семг|лосос|дорад|скумбр|окун|щук/.test(desc))return 'fish';
- // Пивные сеты — кухня, а пиво как напиток — бар.
- if(/пивн.*сет|сет.*пив/.test(subText))return 'kuhnya';
- if(/безалкогольн.*пив/.test(subText+' '+name))return 'drinks';
- if(/бар|алкогол|водк|коньяк|виск|текил|ром|лик[её]р|вермут|пив|шампан|игрист|джин|бренди|whisk|vodka|beer|wine|cognac|rum|tequila/.test(subText))return 'bar';
- // Напитки — только безалкогольная группа.
- if(/напит|сусын|безалкогол|сок|вода|лимонад|чай|кофе|энергет|морс|компот|drink|juice|water/.test(subText))return 'drinks';
- if(/coca.?cola|pepsi|фанта|спрайт|ред булл|red bull|сок|лимонад|морс|компот|минерал|вода|чай|кофе/.test(name))return 'drinks';
+ // Пивные сеты — это кухня, а не бар.
+ if(/пивн.*сет|сет.*пив/.test(sub+' '+name))return 'kuhnya';
+ // Безалкогольные напитки проверяем по подкатегории и названию раньше общего названия категории «Барное меню».
+ if(/напит|сусын|безалкогол|сок|вода|лимонад|чай|кофе|энергет|морс|компот|drink|juice|water/.test(sub))return 'drinks';
+ if(/coca.?cola|pepsi|фанта|спрайт|ред.?булл|red bull|сок|лимонад|морс|компот|минерал|вода|чай|кофе|айран|шубат|квас/.test(name))return 'drinks';
+ if(/напит|безалкогол/.test(cat))return 'drinks';
+ // Алкогольные напитки — барное меню.
+ if(/бар|алкогол|водк|коньяк|виск|текил|ром|лик[её]р|вермут|пив|шампан|игрист|джин|бренди|коктейл|whisk|vodka|beer|wine|cognac|rum|tequila/.test(sub))return 'bar';
+ if(/водк|коньяк|виск|текил|ром|лик[её]р|вермут|пив|шампан|игрист|джин|бренди|whisk|vodka|beer|wine|cognac|rum|tequila/.test(name))return 'bar';
+ if(/барное меню|алкогол/.test(cat))return 'bar';
+ // Требуха — салат в разделе кухни.
+ if(/требух/i.test(name))return 'kuhnya';
  return 'kuhnya';
 }
-function sectionMeta(id){return ({kuhnya:['Кухня','🍽️'],fish:['Рыба и супы','🐟'],bar:['Барное меню','🍸'],drinks:['Напитки','🥤'],hookah:['Кальян','💨']})[id]}
+function sectionMeta(id){return ({kuhnya:['Кухня','🍽️'],fish:['Рыба и супы','🐟'],bar:['Барное меню','🍸'],drinks:['Напитки','🥤'],hookah:['Кальян','💨'],promotions:['Акции','🔥🔥🔥']})[id]}
 function categoryIcon(name){
  const n=String(name).toLocaleLowerCase('ru');
  if(n.includes('компан'))return '🍖';if(n.includes('салат'))return '🥗';if(n.includes('шашлык'))return '🍢';if(n.includes('пиц'))return '🍕';if(n.includes('закуск'))return '🧀';if(n.includes('пивн'))return '🍻';if(n.includes('гарнир'))return '🥔';if(n.includes('рыб'))return '🐟';if(n.includes('суп'))return '🍲';if(n.includes('горяч'))return '🍛';if(n.includes('снек'))return '🥨';if(n.includes('водк')||n.includes('коньяк')||n.includes('текил')||n.includes('виск'))return '🥃';if(n.includes('ром'))return '🍹';if(n.includes('лик'))return '🍸';if(n.includes('вермут'))return '🍷';if(n.includes('пиво'))return '🍺';if(n.includes('лимонад'))return '🍋';if(n.includes('напит'))return '🥤';if(n.includes('чай'))return '🍵';if(n.includes('кальян'))return '💨';return '🍽️';
 }
 function renderMenu(){
  const visible=uniqueRows(rows).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
- const order=['kuhnya','fish','bar','drinks','hookah'], sections=new Map(order.map(id=>[id,new Map()]));
+ const order=['kuhnya','fish','bar','drinks','hookah','promotions'], sections=new Map(order.map(id=>[id,new Map()]));
  for(const r of visible){const id=sectionForRow(r),sub=categoryName(r),cats=sections.get(id);if(!cats.has(sub))cats.set(sub,[]);cats.get(sub).push(r)}
  const itemHtml=r=>`<div class="db-item ${r.is_available===false?'off':''}" data-cart-ready="true"><span><b>${escapeHtml(window.menuLanguage==='kk'?(r.name_kk||r.name_ru):r.name_ru)}</b>${r.photo_url?`<img src="${escapeHtml(r.photo_url)}" alt="" loading="lazy" style="display:block;width:100%;max-width:220px;max-height:150px;object-fit:cover;border-radius:8px;margin:8px 0">`:``}${(window.menuLanguage==='kk'?(r.description_kk||r.description_ru):r.description_ru)?`<small>${escapeHtml(window.menuLanguage==='kk'?(r.description_kk||r.description_ru):r.description_ru)}</small>`:''}${r.is_available===false?'<small class="stop">STOP</small>':''}</span><span class="price">${money(r.price)}</span>${r.price!=null?`<div class="item-actions"><button type="button" class="add-btn db-cart-add" ${r.is_available===false?'disabled':''} data-name="${escapeHtml(window.menuLanguage==='kk'?(r.name_kk||r.name_ru):r.name_ru)}" data-price="${Number(r.price)}" data-amount="${money(r.price)}" data-dual="false">+ В корзину · ${money(r.price)}</button></div>`:''}</div>`;
  dbMenu.innerHTML=order.map(id=>{const [title,emoji]=sectionMeta(id);return `<section class="group" id="${id}"><h2><span class="nav-icon" aria-hidden="true">${emoji}</span> ${title}</h2><div class="grid">${[...sections.get(id).entries()].map(([sub,list])=>`<article class="category"><h3><span class="nav-icon" aria-hidden="true">${categoryIcon(sub)}</span> ${escapeHtml(sub)}</h3>${list.map(itemHtml).join('')}</article>`).join('')}</div></section>`}).join('');
@@ -239,7 +246,7 @@ $('itemForm').onsubmit=async e=>{e.preventDefault();const id=$('itemId').value;c
 function renderAdminList(){$('adminItems').innerHTML=uniqueRows(rows).map(r=>`<div class="admin-item"><div><b>${escapeHtml(r.name_ru)}</b><small>${escapeHtml(r.category)} / ${escapeHtml(categoryName(r))} · ${money(r.price)} · ${r.is_available?'В продаже':'STOP'}</small></div><div><button data-edit="${r.id}">Изменить</button><button data-stop="${r.id}">${r.is_available?'STOP':'Включить'}</button><button class="danger" data-delete="${r.id}">Удалить</button></div></div>`).join('')||'<p>Пока нет блюд.</p>'}
 $('adminItems').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(x=>x.id===b.dataset.edit||x.id===b.dataset.stop||x.id===b.dataset.delete);if(!r)return;if(b.dataset.edit){$('itemId').value=r.id;$('itemCategory').value=r.category;$('itemSubcategory').value=categoryName(r);$('itemRu').value=r.name_ru;$('itemKk').value=r.name_kk||'';$('itemPrice').value=r.price??'';$('itemAvailable').value=String(r.is_available);$('itemDescRu').value=r.description_ru||'';$('itemDescKk').value=r.description_kk||'';$('itemPhotoUrl').value=r.photo_url||'';$('photoPreview').innerHTML=r.photo_url?`<img src="${escapeHtml(r.photo_url)}" alt="Текущее фото" style="max-width:180px;max-height:130px;object-fit:cover;border-radius:8px">`:'';$('formTitle').textContent='Изменить блюдо';$('itemForm').scrollIntoView({behavior:'smooth'});return}if(b.dataset.stop){const {error}=await supabase.from('menu_items').update({is_available:!r.is_available}).eq('id',r.id);if(error){status(error.message);return}await loadRows();status('Статус изменён.')}if(b.dataset.delete){if(!confirm('Удалить все полностью одинаковые записи блюда «'+r.name_ru+'» с той же ценой?'))return;let q=supabase.from('menu_items').delete().eq('name_ru',r.name_ru);q=r.name_kk==null?q.is('name_kk',null):q.eq('name_kk',r.name_kk);q=r.price==null?q.is('price',null):q.eq('price',r.price);const {error}=await q;if(error){status(error.message);return}await loadRows();status('Все одинаковые записи блюда удалены.')}});
 // Initial public load and cross-device live updates.
-(()=>{const root=document.getElementById('dbMenu');if(!root)return;const enhance=()=>{root.querySelectorAll('.group,.category').forEach(card=>{const h=card.querySelector(card.classList.contains('group')?':scope > h2':':scope > h3');if(!h||h.hasAttribute('aria-controls'))return;const c=document.createElement('div');c.className=card.classList.contains('group')?'group-content':'category-content';c.id='db-collapse-'+(++window.dbCollapseId|| (window.dbCollapseId=1));[...card.children].filter(x=>x!==h).forEach(x=>c.appendChild(x));h.setAttribute('role','button');h.setAttribute('tabindex','0');h.setAttribute('aria-expanded','false');h.setAttribute('aria-controls',c.id);c.hidden=true;card.appendChild(c);const toggle=()=>{const open=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',String(open));c.hidden=!open};h.addEventListener('click',toggle);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}})});};new MutationObserver(enhance).observe(root,{childList:true,subtree:true});enhance()})();
+(()=>{const root=document.getElementById('dbMenu');if(!root)return;const enhance=()=>{root.querySelectorAll('.group,.category').forEach(card=>{const h=card.querySelector(card.classList.contains('group')?':scope > h2':':scope > h3');if(!h||h.hasAttribute('aria-controls'))return;const c=document.createElement('div');c.className=card.classList.contains('group')?'group-content':'category-content';c.id='db-collapse-'+(++window.dbCollapseId|| (window.dbCollapseId=1));[...card.children].filter(x=>x!==h).forEach(x=>c.appendChild(x));h.setAttribute('role','button');h.setAttribute('tabindex','0');const openByDefault=card.id==='hookah'||!!card.closest('#hookah');h.setAttribute('aria-expanded',String(openByDefault));h.setAttribute('aria-controls',c.id);c.hidden=!openByDefault;card.appendChild(c);const toggle=()=>{const open=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',String(open));c.hidden=!open};h.addEventListener('click',toggle);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}})});};new MutationObserver(enhance).observe(root,{childList:true,subtree:true});enhance()})();
 loadRows();supabase.channel('menu-live-sync').on('postgres_changes',{event:'*',schema:'public',table:'menu_items'},async()=>{const {data,error}=await supabase.from('menu_items').select('*').order('sort_order');if(!error){rows=data||[];document.querySelectorAll('main > section.group:not(#promotions)').forEach(x=>x.hidden=true);renderMenu();renderAdminList()}}).subscribe();
 supabase.auth.onAuthStateChange((_event,session)=>{if(session?.user?.email?.toLowerCase()===ADMIN_EMAIL)checkSession()});
 </script>
