@@ -94,8 +94,6 @@
    const content=document.createElement('div');content.className=kind==='group'?'group-content':'category-content';content.id='menu-collapse-'+(++serial);
    for(const child of children)content.appendChild(child);
    title.setAttribute('role','button');title.setAttribute('tabindex','0');title.setAttribute('aria-expanded','false');title.setAttribute('aria-controls',content.id);content.hidden=true;
-   const toggle=()=>setExpanded(title,kind,title.getAttribute('aria-expanded')!=='true');
-   title.addEventListener('click',toggle);title.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
    title.parentNode.appendChild(content);
  }
  document.querySelectorAll('.group').forEach(group=>{const h=group.querySelector(':scope > h2');if(h)makeToggle(h,[...group.children].slice(1),'group')});
@@ -106,6 +104,19 @@
    const card=target.closest('.category');if(card){const h=card.querySelector(':scope > h3');if(h)setExpanded(h,'category',target===card?h.getAttribute('aria-expanded')!=='true':true)}
    history.replaceState(null,'',link.getAttribute('href'));target.scrollIntoView({behavior:'smooth',block:'start'});
  }));
+ const toggleHeading=title=>{
+   const kind=title.matches('.group > h2')?'group':'category';
+   setExpanded(title,kind,title.getAttribute('aria-expanded')!=='true');
+ };
+ document.addEventListener('click',e=>{
+   const title=e.target.closest('.group > h2, .category > h3');
+   if(title&&title.hasAttribute('aria-controls'))toggleHeading(title);
+ });
+ document.addEventListener('keydown',e=>{
+   if(e.key!=='Enter'&&e.key!==' ')return;
+   const title=e.target.closest('.group > h2, .category > h3');
+   if(title&&title.hasAttribute('aria-controls')){e.preventDefault();toggleHeading(title);}
+ });
 })();
 (()=>{
  const KEY='bar-druzey-cart-v1', cart=JSON.parse(localStorage.getItem(KEY)||'{}');
@@ -271,8 +282,6 @@ $('adminItems').addEventListener('click',async e=>{const b=e.target.closest('but
   });
   h.setAttribute('aria-expanded',String(open));c.hidden=!open;
  };
- root.addEventListener('click',e=>{const h=e.target.closest('.group > h2, .category > h3');if(h&&root.contains(h))toggle(h);});
- root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest('.group > h2, .category > h3');if(h&&root.contains(h)){e.preventDefault();toggle(h);}});
  new MutationObserver(enhance).observe(root,{childList:true,subtree:true});enhance();
 })();
 loadRows();supabase.channel('menu-live-sync').on('postgres_changes',{event:'*',schema:'public',table:'menu_items'},async()=>{const {data,error}=await supabase.from('menu_items').select('*').order('sort_order');if(!error){rows=data||[];document.querySelectorAll('main > section.group:not(#promotions)').forEach(x=>x.hidden=true);renderMenu();renderAdminList()}}).subscribe();
