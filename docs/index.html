@@ -173,7 +173,7 @@ document.body.appendChild(adminPanel);
 const $=id=>document.getElementById(id);const status=t=>{$('adminStatus').textContent=t};
 $('adminEntry').addEventListener('click',()=>{adminPanel.classList.add('open');checkSession()});$('adminClose').onclick=()=>adminPanel.classList.remove('open');
 let rows=[];let realtime=null;
-function categoryName(row){const n=String(row.name_ru||row.name_kk||'');if(/требух/i.test(n))return 'Салаты';if(/напит/i.test(String(row.subcategory||''))&&/напит|безалкогол/.test(String(row.category||'').toLowerCase()))return 'Газировки и Сок';return row.subcategory||row.category||'Меню'}
+function categoryName(row){const n=String(row.name_ru||row.name_kk||'');if(/требух/i.test(n))return 'Салаты';if(/напит/i.test(String(row.subcategory||''))&&sectionForRow(row)==='drinks')return 'Газировки и Сок';return row.subcategory||row.category||'Меню'}
 function escapeHtml(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(v){return v==null?'Цена уточняется':new Intl.NumberFormat('ru-RU').format(v)+' ₸'}
 function uniqueRows(items){const seen=new Set();return items.filter(r=>{const norm=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();const key=norm(r.name_ru)+'|||'+norm(r.name_kk)+'|||'+(r.price==null?'NULL':String(Number(r.price)));if(seen.has(key))return false;seen.add(key);return true})}
@@ -206,7 +206,7 @@ function sectionForRow(r){
  if(/требух/i.test(name))return 'kuhnya';
  return 'kuhnya';
 }
-function sectionMeta(id){return ({kuhnya:['Кухня','🍽️'],fish:['Рыба и супы','🐟'],bar:['Барное меню','🍸'],drinks:['Напитки','🥤'],hookah:['Кальян','💨'],promotions:['Акции','🔥🔥🔥']})[id]}
+function sectionMeta(id){return ({kuhnya:['Кухня','🍽️'],fish:['Рыба и супы','🐟'],bar:['Барное меню','🍸'],drinks:['Напитки','🥤'],hookah:['Кальян','💨'],promotions:['Акции','🔥']})[id]}
 function categoryIcon(name){
  const n=String(name).toLocaleLowerCase('ru');
  if(n.includes('компан'))return '🍖';if(n.includes('салат'))return '🥗';if(n.includes('шашлык'))return '🍢';if(n.includes('пиц'))return '🍕';if(n.includes('закуск'))return '🧀';if(n.includes('пивн'))return '🍻';if(n.includes('гарнир'))return '🥔';if(n.includes('рыб'))return '🐟';if(n.includes('суп'))return '🍲';if(n.includes('горяч'))return '🍛';if(n.includes('снек'))return '🥨';if(n.includes('водк')||n.includes('коньяк')||n.includes('текил')||n.includes('виск'))return '🥃';if(n.includes('ром'))return '🍹';if(n.includes('лик'))return '🍸';if(n.includes('вермут'))return '🍷';if(n.includes('пиво'))return '🍺';if(n.includes('лимонад'))return '🍋';if(n.includes('напит'))return '🥤';if(n.includes('чай'))return '🍵';if(n.includes('кальян'))return '💨';return '🍽️';
