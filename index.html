@@ -186,11 +186,16 @@ function getSeedRows(){
   card.querySelectorAll('.item').forEach(item=>{const name=item.querySelector('.name')?.textContent.trim();const priceText=item.querySelector('.price')?.textContent||'';if(!name)return;const n=Number(priceText.replace(/[^0-9]/g,''));const desc=item.querySelector('.desc')?.innerText.trim()||'';out.push({category:cat,subcategory:sub,name_ru:name,name_kk:window.menuText(name),description_ru:desc,description_kk:window.menuText(desc),price:n>0?n:null,is_available:true,sort_order:order++})});
  });return out;
 }
+let loadRowsPromise=null;
 async function loadRows(){
+ if(loadRowsPromise)return loadRowsPromise;
+ loadRowsPromise=(async()=>{
  const {data,error}=await supabase.from('menu_items').select('*').order('sort_order');
  if(error){showFallback();if(error.code==='42P01'||error.message?.includes('menu_items'))status('Таблица ещё не создана. Сначала выполните SQL из файла supabase-setup.sql в Supabase → SQL Editor.');else status('Не удалось загрузить меню: '+error.message);return false}
  if(!data.length){const {data:sessionData}=await supabase.auth.getSession();if(sessionData.session?.user?.email?.toLowerCase()!==ADMIN_EMAIL){showFallback();status('База подключена. Войдите как администратор один раз, чтобы загрузить в неё стартовое меню.');return false}const seed=getSeedRows();const {error:insertError}=await supabase.from('menu_items').insert(seed);if(insertError){status('База подключена, но не удалось загрузить стартовое меню: '+insertError.message);return false}const again=await supabase.from('menu_items').select('*').order('sort_order');rows=again.data||[]}else rows=data;
  document.querySelectorAll('main > section.group:not(#promotions)').forEach(x=>x.hidden=true);document.querySelectorAll('.nav a[href^="#"]').forEach(a=>{if(a.getAttribute('href')!=='#promotions')a.setAttribute('href','#shared-menu')});renderMenu();renderAdminList();return true;
+ })();
+ try{return await loadRowsPromise}finally{loadRowsPromise=null}
 }
 async function checkSession(){const {data}=await supabase.auth.getSession();const user=data.session?.user;const allowed=user?.email?.toLowerCase()===ADMIN_EMAIL; $('authBox').classList.toggle('hidden',!!allowed);$('manageBox').classList.toggle('hidden',!allowed);if(user&&!allowed)status('Этот email не имеет прав администратора.');if(allowed){$('adminWho').textContent='Вы вошли как '+user.email;status('Подключено. Изменения сразу видны всем посетителям.');await loadRows()}}
 $('adminLogin').onclick=async()=>{status('Входим…');const email=$('adminEmail').value.trim().toLowerCase();const {error}=await supabase.auth.signInWithPassword({email,password:$('adminPassword').value});if(error){status('Ошибка входа: '+error.message);return}await checkSession()};
