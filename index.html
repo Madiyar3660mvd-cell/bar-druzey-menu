@@ -201,6 +201,7 @@ function sectionForRow(r){
 function sectionMeta(id){return ({kuhnya:['Кухня','🍽️'],fish:['Рыба и супы','🐟'],bar:['Барное меню','🍸'],cocktails:['Коктейли','🍹'],drinks:['Напитки','🥤'],hookah:['Кальян','💨']})[id]}
 function categoryIcon(name){
  const n=String(name).toLocaleLowerCase('ru');
+ if(/коктейл|коктейль|cocktail/.test(n))return '🍹';
  if(n.includes('компан'))return '🍖';if(n.includes('салат'))return '🥗';if(n.includes('шашлык'))return '🍢';if(n.includes('пиц'))return '🍕';if(n.includes('закуск'))return '🧀';if(n.includes('пивн'))return '🍻';if(n.includes('гарнир'))return '🥔';if(n.includes('рыб'))return '🐟';if(n.includes('суп'))return '🍲';if(n.includes('горяч'))return '🍛';if(n.includes('снек'))return '🥨';if(n.includes('водк')||n.includes('коньяк')||n.includes('текил')||n.includes('виск'))return '🥃';if(n.includes('ром'))return '🍹';if(n.includes('лик'))return '🍸';if(n.includes('вермут'))return '🍷';if(n.includes('пиво'))return '🍺';if(n.includes('лимонад'))return '🍋';if(n.includes('напит'))return '🥤';if(n.includes('чай'))return '🍵';if(n.includes('кальян'))return '💨';return '🍽️';
 }
 function renderMenu(){
